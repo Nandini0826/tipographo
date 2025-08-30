@@ -1,0 +1,9 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+.active {
+  border: 1px solid #E1F0F5;
+  border-right: none;
+   border-radius: 5px 0 0 5px;
+}
