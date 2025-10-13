@@ -18,9 +18,9 @@ const News = () => {
     .then(data => setArticles(data.articles || []));
 }, []);
   return (
-    <div className="bg-[#000025] min-h-screen">
-      <div className="container mx-auto text-center bg-[#000025]"><Title text1={'Latest News'} />
-    <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-y-6 gap-x-4 p-4'>
+    <div className="bg-[#061039] min-h-screen">
+      <div className="container mx-auto text-center bg-[#061039]"><Title text1={'Latest News'} />
+    <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-y-6 gap-x-4 p-4 '>
       {articles.map((news, index) => (
   <NewsItem key={index} title={news.title} description={news.description} src={news.urlToImage} url={news.url} />
 ))}

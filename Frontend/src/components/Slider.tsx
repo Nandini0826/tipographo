@@ -1,22 +1,33 @@
-import React from 'react'
-import { Assets } from '../assets/assets'
+import React from "react";
+import { Assets } from "../assets/Assets";
 
 const Slider = () => {
   return (
-      <div className='bg-[#E1F0F5] flex flex-col rounded sm:flex-row overflow-hidden"' >
-      {/*left side*/}
-      <div className='w-full sm:w-1/2 flex items-center justify-center py-10 sm:px-[6vw] md:px-[7vw] lg:px-[9vw] sm:py-0'>
-              <div className='text-[#061039]'>
-                  <div className='items-start gap-2'>
-                      <h1 className='ibm-plex-serif-medium sm:text-xl md:text-3xl sm:py-3 lg:text-5xl leading-relaxed'>Kickstart your career in printing Technology</h1>
-                      <p>No matter who you are, you have a place here. Explore guides, join discussions, find suppliers, or get mentorship.</p>
-                  </div>
-      </div>
-          </div>
-          {/*Right side */}
-          <img className='w-full sm:w-1/2' src={Assets.print} alt="" />
-    </div>
-  )
-}
+    <div className="relative w-screen h-[50vh] overflow-hidden">
+      {/* Background Video */}
+      <video
+        src={Assets.rain}
+        autoPlay
+        loop
+        muted
+        playsInline
+        className="absolute top-0 left-0 w-full h-full object-cover"
+      />
 
-export default Slider
+      {/* Overlay Content */}
+      <div className="absolute inset-0 flex items-center justify-center px-6 md:px-16 bg-black/40">
+        <div className="text-white max-w-3xl text-center">
+          <h1 className="ibm-plex-serif-medium text-2xl sm:text-4xl lg:text-5xl font-bold mb-4 leading-relaxed">
+            Kickstart your career in Printing Technology
+          </h1>
+          <p className="text-base sm:text-lg lg:text-xl">
+            No matter who you are, you have a place here. Explore guides, join discussions, 
+            find suppliers, or get mentorship.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default Slider;

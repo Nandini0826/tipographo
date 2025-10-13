@@ -21,7 +21,6 @@ const Shop: React.FC = () => {
 
   useEffect(() => {
     getProductsData();
-    // eslint-disable-next-line
   }, []);
 
   // Helper to get quantity from cartItems array

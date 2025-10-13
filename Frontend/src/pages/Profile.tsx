@@ -7,14 +7,18 @@ import { ShopContext } from "../context/shopContext";
 interface UserType {
   name: string;
   exp: string;
+  email: string;
   about: string;
   image?: string;
+  details: {
+    contact: string;
+    address: string;
+  };
 }
 
 const Profile: React.FC = () => {
   const context = useContext(ShopContext);
   if (!context) return <div>Loading...</div>;
-
   const { token } = context;
   const navigate = useNavigate();
   const backendUrl = import.meta.env.VITE_BACKEND_URL;
@@ -25,12 +29,16 @@ const Profile: React.FC = () => {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // redirect if no token
+  const [about, setAbout] = useState("");
+  const [exp, setExp] = useState("");
+  const [contact, setContact] = useState("");
+  const [address, setAddress] = useState("");
+  const [newImage, setNewImage] = useState<File | null>(null);
+
   useEffect(() => {
     if (!token) navigate("/login");
   }, [token, navigate]);
 
-  // fetch user data
   useEffect(() => {
     const fetchUserData = async () => {
       try {
@@ -38,8 +46,12 @@ const Profile: React.FC = () => {
         const res = await axios.get(`${backendUrl}/api/user/userdata`, {
           headers: { Authorization: `Bearer ${token}` },
         });
-        if (res.data.success) {
+        if (res.data.success && res.data.user) {
           setUser(res.data.user);
+          setAbout(res.data.user.about || "");
+          setExp(res.data.user.exp || "");
+          setContact(res.data.user.details?.contact || "");
+          setAddress(res.data.user.details?.address || "");
         } else {
           setError("Failed to fetch user data.");
         }
@@ -53,46 +65,60 @@ const Profile: React.FC = () => {
     fetchUserData();
   }, [backendUrl, token]);
 
-  // update profile
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (e.target.files && e.target.files[0]) {
+      setNewImage(e.target.files[0]);
+    }
+  };
+
+  // Update profile
   const handleUpdate = async () => {
     if (!user) return;
     try {
-
       setUpdating(true);
-       const payload = {
-      image: user.image,
-      about: user.about,
-      exp: user.exp,
-    };
-      const res = await axios.put(`${backendUrl}/api/user/updateUser`, payload, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (res.data.success) {
-        alert("Profile updated successfully!");
-        setUser(res.data.user);
+      setError(null);
+
+      const formData = new FormData();
+      formData.append("about", about);
+      formData.append("exp", exp);
+      formData.append("details", JSON.stringify({ contact, address }));
+      if (newImage) {
+        formData.append("image", newImage);
+      }
+
+      const updateRes = await axios.post(
+        `${backendUrl}/api/user/updateUser`,
+        formData,
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      );
+
+      if (updateRes.data.success && updateRes.data.user) {
+        setUser(updateRes.data.user);
+        // Reset new image
+        setNewImage(null);
+        alert("Profile updated successfully");
       } else {
-      setError(res.data.message || "Failed to update profile.");
+        setError(updateRes.data.message || "Profile update failed.");
       }
     } catch (err: any) {
-      if (err.response && err.response.status === 401) {
-      setError("Unauthorized. Please log in again.");
-      navigate("/login");
-    } else {
-      setError(err.response?.data?.message || "Error updating profile.");
-    }
-    console.error(err);
+      console.error(err);
+      setError("Error updating profile.");
     } finally {
       setUpdating(false);
     }
   };
 
-  // delete profile
+  // Delete profile
   const handleDelete = async () => {
     if (!window.confirm("Are you sure? This action is irreversible.")) return;
-
     try {
       setDeleting(true);
-      const res = await axios.delete(`${backendUrl}/api/user/delete`, {
+      const res = await axios.delete(`${backendUrl}/api/user/deleteProfile`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (res.data.success) {
@@ -109,33 +135,15 @@ const Profile: React.FC = () => {
     }
   };
 
-  if (loading)
-    return (
-      <div className="mx-auto w-full max-w-sm rounded-md border border-blue-300 p-4">
-        <div className="flex animate-pulse space-x-4">
-          <div className="size-10 rounded-full bg-gray-200"></div>
-          <div className="flex-1 space-y-6 py-1">
-            <div className="h-2 rounded bg-gray-200"></div>
-            <div className="space-y-3">
-              <div className="grid grid-cols-3 gap-4">
-                <div className="col-span-2 h-2 rounded bg-gray-200"></div>
-                <div className="col-span-1 h-2 rounded bg-gray-200"></div>
-              </div>
-              <div className="h-2 rounded bg-gray-200"></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    );
+  if (loading) return <p className="text-center p-4">Loading...</p>;
   if (error) return <p className="text-red-600">{error}</p>;
   if (!user) return <p>User profile not found.</p>;
 
   return (
-    <div className="p-6 bg-[#061039] text-[#061039]  items-center">
+    <div className="p-6 bg-[#061039] text-[#061039] items-center">
       <h2 className="text-2xl flex justify-center font-bold mb-4 text-[#E1F0F5]">
         Your Profile
       </h2>
-
       <div className="flex justify-center">
         <form
           className="w-full max-w-md rounded-2xl shadow-lg p-8 bg-[#000025] text-[#E1F0F5]"
@@ -147,29 +155,65 @@ const Profile: React.FC = () => {
         >
           <div className="flex flex-col items-center mb-4">
             <img
-              src={user.image || Assets.profileimg}
+              src={
+                newImage
+                  ? URL.createObjectURL(newImage)
+                  : user.image
+                  ? user.image
+                  : Assets.profileimg
+              }
               alt="profile image"
-              className="w-24 h-24 rounded-full object-cover mb-4 border-4 border-blue-300"
+              onError={(e) => {
+                e.currentTarget.src = Assets.profileimg;
+              }}
+              className="w-24 h-24 rounded-full object-cover mb-4"
             />
-            <h2 className="text-2xl font-bold text-center mb-2">
-              Your Profile
-            </h2>
+            <input
+              type="file"
+              id="user-image"
+              accept="image/*"
+              onChange={handleImageChange}
+              style={{ display: "none" }}
+            />
+            <label
+              htmlFor="user-image"
+              className="block font-semibold mb-1 text-[#E1F0F5] cursor-pointer"
+            >
+              Change Profile Image
+            </label>
           </div>
-          {error && (
-            <div className="mb-4 p-2 bg-red-100 text-red-700 rounded">
-              {error}
-            </div>
-          )}
 
           <label htmlFor="user-name" className="block font-semibold mb-1">
-            Name
+            Name (this is not editable)
           </label>
           <input
             type="text"
             id="user-name"
             value={user.name}
-            onChange={(e) => setUser({ ...user, name: e.target.value })}
-            className="w-full p-3 mb-4 border border-gray-400 rounded bg-[#010826] text-[#E1F0F5] focus:outline-none focus:ring-2 focus:ring-blue-400"
+            className="w-full p-3 mb-4 border border-gray-400 rounded bg-[#010826] text-[#E1F0F5]"
+            disabled
+          />
+
+          <label htmlFor="user-email" className="block font-semibold mb-1">
+            Email (this is not editable)
+          </label>
+          <input
+            type="email"
+            id="user-email"
+            value={user.email}
+            className="w-full p-3 mb-4 border border-gray-400 rounded bg-[#010826] text-[#E1F0F5]"
+            disabled
+          />
+
+          <label htmlFor="user-contact" className="block font-semibold mb-1">
+            Contact no.
+          </label>
+          <input
+            type="tel"
+            id="user-contact"
+            value={contact}
+            onChange={(e) => setContact(e.target.value)}
+            className="w-full p-3 mb-4 border border-gray-400 rounded bg-[#010826] text-[#E1F0F5]"
             disabled={updating || deleting}
             required
           />
@@ -180,9 +224,9 @@ const Profile: React.FC = () => {
           <input
             type="text"
             id="user-exp"
-            value={user.exp}
-            onChange={(e) => setUser({ ...user, exp: e.target.value })}
-            className="w-full p-3 mb-4 border border-gray-400 rounded bg-[#010826] text-[#E1F0F5] focus:outline-none focus:ring-2 focus:ring-blue-400"
+            value={exp}
+            onChange={(e) => setExp(e.target.value)}
+            className="w-full p-3 mb-4 border border-gray-400 rounded bg-[#010826] text-[#E1F0F5]"
             disabled={updating || deleting}
             required
           />
@@ -192,20 +236,30 @@ const Profile: React.FC = () => {
           </label>
           <textarea
             id="user-about"
-            value={user.about}
-            onChange={(e) => setUser({ ...user, about: e.target.value })}
-            className="w-full p-3 mb-6 border border-gray-400 rounded bg-[#010826] text-[#E1F0F5] focus:outline-none focus:ring-2 focus:ring-blue-400"
+            value={about}
+            onChange={(e) => setAbout(e.target.value)}
+            className="w-full p-3 mb-6 border border-gray-400 rounded bg-[#010826] text-[#E1F0F5]"
             rows={4}
             disabled={updating || deleting}
-            required
+          />
+
+          <label htmlFor="user-address" className="block font-semibold mb-1">
+            Address
+          </label>
+          <textarea
+            id="user-address"
+            value={address}
+            onChange={(e) => setAddress(e.target.value)}
+            className="w-full p-3 mb-6 border border-gray-400 rounded bg-[#010826] text-[#E1F0F5]"
+            rows={4}
+            disabled={updating || deleting}
           />
 
           <div className="flex justify-between gap-4">
             <button
               type="submit"
-              onClick={handleUpdate}
+              disabled={updating}
               className={`flex-1 py-2 border-2 border-[#E1F0F5] rounded bg-[#000025] text-[#E1F0F5] hover:bg-[#E1F0F5] hover:text-[#000025] transition`}
-              aria-label="Update Profile"
             >
               {updating ? "Updating..." : "Update"}
             </button>
@@ -214,7 +268,6 @@ const Profile: React.FC = () => {
               onClick={handleDelete}
               disabled={updating || deleting}
               className={`flex-1 py-2 border-2 border-[#E1F0F5] rounded bg-[#000025] text-[#E1F0F5] hover:bg-[#E1F0F5] hover:text-[#000025] transition`}
-              aria-label="Delete Profile"
             >
               {deleting ? "Deleting..." : "Delete Profile"}
             </button>

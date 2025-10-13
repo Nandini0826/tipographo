@@ -16,6 +16,6 @@ orderRouter.post('/stripe', auth, placeOrderStripe)
 orderRouter.post('/Razorpay', auth, placeOrderRazorpay)
 
 //user Feature
-orderRouter.post('/userorders', auth, userOrders);
+orderRouter.get('/userorders', auth, userOrders);
 
 export default orderRouter;

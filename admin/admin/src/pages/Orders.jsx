@@ -1,8 +1,31 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
+import { backendUrl} from "../App";
 
-const Orders = () => {
+import axios from 'axios';
+const Orders = ({ token }) => {
+  const [orders, setOrders] = useState([]);
+
+  const fetchAllOrders = async () => {
+
+    if (!token) {
+      return null;
+    }
+    try {
+      const response = await axios.post(`${backendUrl}/api/order/list`, {}, {
+        headers: { token }
+      })
+      console.log(response.data);
+    }
+    catch (error) {
+      console.log(error)
+    }
+
+  }
+  useEffect(() => {
+    fetchAllOrders();
+  }, [token])
   return (
-    <div>Orders</div>
+    <div></div>
   )
 }
 

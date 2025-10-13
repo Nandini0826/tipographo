@@ -2,9 +2,10 @@ import validator from "validator";
 import bcrypt from "bcrypt";
 import userModel from "../models/userModel.js";
 import jwt from "jsonwebtoken";
+import { v2 as cloudinary } from "cloudinary";
 
 const createtoken = (id) => {
-  return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: "1d" });
+  return jwt.sign({ id }, process.env.JWT_SECRET);
 };
 
 //Route for uselogin
@@ -38,12 +39,10 @@ const registerUser = async (req, res) => {
   try {
     const { name, email, password } = req.body;
 
-    //checking user already exists or not
     const exists = await userModel.findOne({ email });
     if (exists) {
       res.json({ success: false, message: "User already exists" });
     }
-    //validating emailformat & strong password
     if (!validator.isEmail(email)) {
       return res.json({
         success: false,
@@ -56,7 +55,7 @@ const registerUser = async (req, res) => {
         message: "Please enter a strong password",
       });
     }
-    //hashing usr password
+    //hashing user password
     const salt = await bcrypt.genSalt(10);
     const hashedPassword = await bcrypt.hash(password, salt);
 
@@ -91,21 +90,56 @@ const getUserdata = async (req, res) => {
 const updatedetails = async (req, res) => {
   try {
     const userId = req.user.id;
-    const user = await userModel.findById(userId).select("-password");
+    const { about, exp, details } = req.body;
+    const image = req.file;
+        console.log("Update request received:");
+
+    let parsedDetails;
+    try {
+      parsedDetails = details
+        ? JSON.parse(details)
+        : { contact: "", address: "" };
+    } catch {
+      parsedDetails = { contact: "", address: "" };
+    }
+
+    const images = [image].filter((item) => item !== undefined);
+    let imageUrl = await Promise.all(
+      images.map(async (item) => {
+        let result = await cloudinary.uploader.upload(item.path, {
+          resource_type: "image",
+        });
+        return result.secure_url;
+      })
+    );
+    const updateData = {
+      about,
+      exp,
+      details: parsedDetails,
+    };
+if (imageUrl.length > 0 && imageUrl[0]) updateData.image = imageUrl[0];
+    console.log(updateData);
+
+    const user = await userModel
+      .findByIdAndUpdate(
+        userId,
+        { $set: updateData },
+        { new: true, runValidators: true }
+      )
+      .select("-password");
+
     if (!user) {
       return res
         .status(404)
         .json({ success: false, message: "User not found" });
     }
-    if (req.body.image !== undefined) user.image = req.body.image;
-    if (req.body.about !== undefined) user.about = req.body.about;
-    if (req.body.exp !== undefined) user.exp = req.body.exp;
-    await user.save();
-    return res.json({ success: true, user });
+
+    res.json({ success: true, user });
   } catch (error) {
-    res.json({ success: false, message: error.message });
+    res.status(500).json({ success: false, message: error.message });
   }
 };
+
 const deleteProfile = async (req, res) => {
   try {
     await userModel.findByIdAndDelete(req.user.id);
@@ -117,7 +151,6 @@ const deleteProfile = async (req, res) => {
 };
 const Listusers = async (req, res) => {
   try {
-    const userId = req.user.id;
     const contractors = await userModel.find({}).select("-password");
     res.json({ success: true, contractors });
   } catch (error) {

@@ -5,7 +5,7 @@ import Info from '../components/Info'
 import Listproduct from '../context/listproduct'
 const Home : React.FC = () => {
   return (
-    <div className=' flex flex-col bg-[#000025] my-0' >
+    <div className=' flex flex-col bg-[#061039] my-0 overflow-hidden' >
       <Slider />
       <NewsContext />
       <Info />

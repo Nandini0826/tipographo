@@ -32,17 +32,15 @@ const userSchema = new mongoose.Schema({
             min: 1
         }
     }],
-    details: [{
+    details: {
         address: {
           type: String,
-          required: true
         },
         contact: {
-           type: Number,
-          required: true 
+           type: String,
         }        
-    }]
-}, { minimize: false })
+    }
+}, { minimize: false }, { versionKey: false })
 
 const userModel = mongoose.models.user || mongoose.model('user', userSchema);
 

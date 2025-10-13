@@ -51,12 +51,12 @@ const NewsHeadlines: React.FC = () => {
     <div className="container mx-auto mb-5 text-center">
       <Title text1="Top Headlines in Business Today" />
       <div className="text-right mb-7">
-        <Link to="/news" className="text-[#061039] underline hover:text-blue-700">
+        <Link to="/news" className="text-[#E1F0F5] underline hover:text-blue-700">
           Read More
         </Link>
       </div>
       {error && <div className="text-red-600">{error}</div>}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-y-6 gap-x-4">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-y-6 gap-x-4 ">
         {articles.slice(0, visibleCount).map((news, index) => (
           <Newsprop
             key={index}

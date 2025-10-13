@@ -4,10 +4,16 @@ import userModel from "../models/userModel.js";
 const addToCart = async (req, res) => {
   const userId = req.user.id;
   const { productId } = req.body;
+  if (!productId) {
+  return res.status(400).json({ success: false, message: "Product ID is required" });
+}
+
   try {
     const user = await userModel.findById(userId);
     if (!user) return res.json({ success: false, message: "User not found" });
-    const existingItem = user.cartData.find(item => item.productId.toString() === productId);
+    const existingItem = user.cartData.find(
+      (item) => item.productId && item.productId.toString() === productId
+    );
 
     if (existingItem) {
       existingItem.quantity += 1;
@@ -25,16 +31,16 @@ const addToCart = async (req, res) => {
 const updateCart = async (req, res) => {
   const userId = req.user.id;
   const { productId, quantity } = req.body;
-    try {
-      const user = await userModel.findById(userId);
+  try {
+    const user = await userModel.findById(userId);
 
     if (!user) {
-      return res.json({ error: "User not found" }); 
-      }
-      const cartItemIndex = user.cartData.findIndex(
-      item => item.productId.toString() === productId
+      return res.json({ error: "User not found" });
+    }
+    const cartItemIndex = user.cartData.findIndex(
+      (item) => item.productId.toString() === productId
     );
-      if (cartItemIndex === -1) {
+    if (cartItemIndex === -1) {
       return res.json({ success: false, message: "Product not found in Cart" });
     }
     if (quantity <= 0) {
@@ -79,22 +85,20 @@ const removeItem = async (req, res) => {
         .status(404)
         .json({ success: false, message: "User not found" });
     }
-     const idx = userData.cartData.findIndex(item => item.productId.toString() === productId.toString());
+    const idx = userData.cartData.findIndex(
+      (item) => item.productId.toString() === productId.toString()
+    );
 
     if (userData.cartData[idx].quantity == 1) {
       userData.cartData.splice(idx, 1);
       await userData.save();
       return res.json({ success: true, message: "Item removed from cart" });
-    }
-    else if (userData.cartData[idx].quantity > 1)
-    {
+    } else if (userData.cartData[idx].quantity > 1) {
       userData.cartData[idx].quantity -= 1;
       await userData.save();
 
       return res.json({ success: true, message: "Quantity reduced from cart" });
-    
-    }
-    else {
+    } else {
       return res.json({ success: false, message: "Item not found in cart" });
     }
   } catch (error) {

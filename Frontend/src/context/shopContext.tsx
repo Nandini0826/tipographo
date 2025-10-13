@@ -32,6 +32,9 @@ export interface ShopContextType {
   addToCart: (productId: string) => Promise<void>;
   removeFromCart: (productId: string) => Promise<void>;
   cartItems: CartItem[];
+  setCartItems: (
+    items: CartItem[] | ((prev: CartItem[]) => CartItem[])
+  ) => void;
   fetchCart: () => Promise<void>;
   getCartCount: () => number;
   loading: boolean;
@@ -42,15 +45,18 @@ interface ShopProviderProps {
   children: ReactNode;
 }
 
-export const ShopContext = createContext<ShopContextType | undefined>(undefined);
+export const ShopContext = createContext<ShopContextType | undefined>(
+  undefined
+);
 
 const ShopContextProvider: React.FC<ShopProviderProps> = ({ children }) => {
-  
   const currency = "₹";
   const delivery_fee = 10;
   const backendUrl = import.meta.env.VITE_BACKEND_URL as string;
 
-   const [token, setTokenState] = useState(() => localStorage.getItem("authToken") || "");
+  const [token, setTokenState] = useState(
+    () => localStorage.getItem("authToken") || ""
+  );
   const setToken = (newToken: string) => {
     setTokenState(newToken);
     if (newToken) {
@@ -65,7 +71,7 @@ const ShopContextProvider: React.FC<ShopProviderProps> = ({ children }) => {
   const [cartItems, setCartItems] = useState<CartItem[]>([]);
 
   const navigateHook = useNavigate();
-  
+
   // Fetch product list
   const getProductsData = async () => {
     try {
@@ -134,9 +140,7 @@ const ShopContextProvider: React.FC<ShopProviderProps> = ({ children }) => {
       const found = prev.find((it) => it.productId === productId);
       if (found) {
         return prev.map((it) =>
-          it.productId === productId
-            ? { ...it, quantity: it.quantity + 1 }
-            : it
+          it.productId === productId ? { ...it, quantity: it.quantity + 1 } : it
         );
       } else {
         return [...prev, { productId, quantity: 1 }];
@@ -173,9 +177,7 @@ const ShopContextProvider: React.FC<ShopProviderProps> = ({ children }) => {
         return prev.filter((it) => it.productId !== productId);
       } else {
         return prev.map((it) =>
-          it.productId === productId
-            ? { ...it, quantity: it.quantity - 1 }
-            : it
+          it.productId === productId ? { ...it, quantity: it.quantity - 1 } : it
         );
       }
     });
@@ -211,15 +213,14 @@ const ShopContextProvider: React.FC<ShopProviderProps> = ({ children }) => {
     addToCart,
     removeFromCart,
     cartItems,
+    setCartItems,
     loading,
     fetchCart,
     getCartCount,
     getProductsData,
   };
 
-  return (
-    <ShopContext.Provider value={value}>{children}</ShopContext.Provider>
-  );
+  return <ShopContext.Provider value={value}>{children}</ShopContext.Provider>;
 };
 
 export default ShopContextProvider;
